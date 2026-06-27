@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# JMeter
+jmeter.log
+
+# Generated Reports
+output/
+
+# VS Code
+.vscode/

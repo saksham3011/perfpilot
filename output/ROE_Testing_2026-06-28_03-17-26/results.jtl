@@ -1,0 +1,6 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1782596848724,5486,Login,Non HTTP response code: org.apache.http.NoHttpResponseException,"Number of samples in transaction : 2, number of failing samples : 1",Thread Group 1-1,,false,,2492,0,1,1,null,0,119,456
+1782596848773,5483,login,Non HTTP response code: org.apache.http.NoHttpResponseException,Non HTTP response message: varta-qa-b.fci-ccm.com:443 failed to respond,Thread Group 1-1,text,false,,2104,0,1,1,https://varta-qa-b.fci-ccm.com/auth-service/api/auth/login,0,0,456
+1782596854326,3,Debug Sampler,200,OK,Thread Group 1-1,text,true,,388,0,1,1,null,0,0,0
+1782596854330,5157,Launch_URL,Non HTTP response code: org.apache.http.NoHttpResponseException,"Number of samples in transaction : 1, number of failing samples : 1",Thread Group 1-1,,false,,2102,0,1,1,null,0,2,121
+1782596854331,5157,Launch_Request,Non HTTP response code: org.apache.http.NoHttpResponseException,Non HTTP response message: varta-qa.fci-ccm.com:443 failed to respond,Thread Group 1-1,text,false,,2102,0,1,1,https://varta-qa.fci-ccm.com/fci/account/login,0,0,121
