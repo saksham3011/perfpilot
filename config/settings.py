@@ -1,0 +1,2 @@
+PROJECT_NAME = "PerfPilot"
+VERSION = "1.0"
