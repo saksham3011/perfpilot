@@ -10,9 +10,9 @@ def start_application():
     print("===================================")
 
     if check_file_exists(JMETER_BIN):
-        print("✅ JMeter Found")
+        print("[OK] JMeter Found")
     else:
-        print("❌ JMeter Not Found")
+        print("[ERROR] JMeter Not Found")
         return None
 
     print("\nSearching for Test Plans...")
@@ -20,7 +20,7 @@ def start_application():
     jmx_files = find_jmx_files()
 
     if len(jmx_files) == 0:
-        print("❌ No JMX files found.")
+        print("[ERROR] No JMX files found.")
         return None
 
     print("\nAvailable Test Plans:\n")

@@ -1,8 +1,23 @@
 from core.app import start_application
 from jmeter.runner import run_test_plan
+from reporting.jtl_analyzer import analyze_jtl, display_summary
+from reporting.summary_writer import save_summary
+from reporting.execution_history import display_execution_history, get_execution_history
 from utils.execution_utils import create_execution_folder
-from config.settings import TESTPLAN_FOLDER
+from config.settings import OUTPUT_FOLDER, TESTPLAN_FOLDER
 import os
+
+print("\n1. Run a test plan")
+print("2. View execution history")
+menu_choice = input("\nSelect an option: ").strip()
+
+if menu_choice == "2":
+    display_execution_history(get_execution_history(OUTPUT_FOLDER))
+    exit()
+
+if menu_choice != "1":
+    print("Invalid option.")
+    exit()
 
 jmx_files = start_application()
 
@@ -24,6 +39,13 @@ run_test_plan(
     result_file,
     report_folder
 )
+
+if os.path.exists(result_file):
+    metrics = analyze_jtl(result_file)
+    display_summary(metrics)
+    json_file, csv_file = save_summary(metrics, execution_folder)
+    print(f"Summary JSON: {json_file}")
+    print(f"Summary CSV: {csv_file}")
 
 with open(log_file, "w") as log:
     log.write(f"Test Plan : {selected_jmx}\n")
