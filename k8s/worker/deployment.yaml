@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: varta-worker
+  namespace: perfpilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: varta-worker
+  template:
+    metadata:
+      labels:
+        app: varta-worker
+    spec:
+      containers:
+      - name: varta-worker
+        image: python:3.11-slim
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          pip install kafka-python psycopg2-binary
+          python /app/worker.py
+        env:
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: "kafka.perfpilot.svc.cluster.local:9092"
+        - name: KAFKA_TOPIC
+          value: "perfpilot-events"
+        - name: KAFKA_GROUP_ID
+          value: "varta-consumer-group"
+        - name: DB_HOST
+          value: "postgres.perfpilot.svc.cluster.local"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "perfpilot"
+        - name: DB_USER
+          value: "perfpilot"
+        - name: DB_PASSWORD
+          value: "perfpilot123"
+        volumeMounts:
+        - name: worker-code
+          mountPath: /app
+      volumes:
+      - name: worker-code
+        configMap:
+          name: varta-worker-code

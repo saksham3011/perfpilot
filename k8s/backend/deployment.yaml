@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webhook-api
+  namespace: perfpilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: webhook-api
+  template:
+    metadata:
+      labels:
+        app: webhook-api
+    spec:
+      containers:
+      - name: webhook-api
+        image: python:3.11-slim
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          pip install fastapi uvicorn sqlalchemy psycopg2-binary kafka-python pydantic httpx
+          python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+        workingDir: /app
+        ports:
+        - containerPort: 8000
+        env:
+        - name: PYTHONPATH
+          value: "/app"
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: "kafka.perfpilot.svc.cluster.local:9092"
+        - name: KAFKA_TOPIC
+          value: "perfpilot-events"
+        - name: DATABASE_URL
+          value: "postgresql://perfpilot:perfpilot123@postgres.perfpilot.svc.cluster.local:5432/perfpilot"
+        volumeMounts:
+        - name: backend-code
+          mountPath: /app/app
+      volumes:
+      - name: backend-code
+        configMap:
+          name: webhook-api-code
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webhook-api
+  namespace: perfpilot
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: 8000
+  selector:
+    app: webhook-api

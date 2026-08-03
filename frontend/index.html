@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PerfPilot 🚀 | Performance Engineering Dashboard</title>
+  <meta name="description" content="PerfPilot AI Performance Engineering Platform Dashboard - Execute JMeter plans, analyze latency, and inspect execution metrics.">
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- CSS Styles -->
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-icon">
+          <i class="fa-solid fa-gauge-high"></i>
+        </div>
+        <div class="brand-text">
+          <h1>PerfPilot</h1>
+          <span class="badge-v">v1.0 Platform</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-btn active" data-tab="tab-dashboard">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-btn" data-tab="tab-runner">
+          <i class="fa-solid fa-rocket"></i>
+          <span>Test Runner</span>
+        </button>
+        <button class="nav-btn" data-tab="tab-analytics">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Analytics</span>
+        </button>
+        <button class="nav-btn" data-tab="tab-history">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>History</span>
+        </button>
+        <button class="nav-btn" data-tab="tab-settings">
+          <i class="fa-solid fa-sliders"></i>
+          <span>System & API</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-badge" id="sys-badge">
+          <span class="pulse-dot green"></span>
+          <span id="sys-status-text">System Ready</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="page-title">
+          <h2 id="current-tab-title">Executive Performance Dashboard</h2>
+          <p id="current-tab-subtitle">Real-time metrics, test plan execution, and latency insights</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="btn-refresh" title="Refresh Data">
+            <i class="fa-solid fa-rotate-right"></i> Refresh
+          </button>
+          <a href="/docs" target="_blank" class="btn btn-outline" id="btn-api-docs">
+            <i class="fa-solid fa-code"></i> API Specs
+          </a>
+        </div>
+      </header>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-content active">
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple"><i class="fa-solid fa-paper-plane"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">Total Executions</span>
+              <h3 class="stat-value" id="dash-total-runs">--</h3>
+              <span class="stat-trend positive"><i class="fa-solid fa-check"></i> Recorded</span>
+            </div>
+          </div>
+          
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-bolt"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">Avg P95 Response</span>
+              <h3 class="stat-value" id="dash-avg-p95">-- ms</h3>
+              <span class="stat-trend neutral">95th Percentile</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon amber"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">Overall Error Rate</span>
+              <h3 class="stat-value" id="dash-error-rate">-- %</h3>
+              <span class="stat-trend" id="dash-error-trend">System Health</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fa-solid fa-microchip"></i></div>
+            <div class="stat-info">
+              <span class="stat-label">Peak Throughput</span>
+              <h3 class="stat-value" id="dash-max-tput">-- r/s</h3>
+              <span class="stat-trend positive">Requests / Sec</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashboard Split Row -->
+        <div class="grid-2-col">
+          <!-- Available Test Plans Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-file-code icon-accent"></i> Available JMeter Test Plans</h3>
+              <button class="btn btn-xs btn-primary" onclick="switchToTab('tab-runner')">+ New Run</button>
+            </div>
+            <div class="card-body">
+              <div id="dashboard-testplans-list" class="testplan-list">
+                <div class="skeleton-loader">Loading test plans...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kubernetes Cluster Pods & Specifications Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-cubes icon-accent"></i> Kubernetes Cluster & Pod Specifications</h3>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge badge-success" id="dash-running-pods-badge">Running Pods: -- / --</span>
+                <span class="code-text" style="font-size:11px;">Namespace: perfpilot</span>
+              </div>
+            </div>
+            <div class="card-body" style="padding: 12px 16px;">
+              <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                <table class="data-table" style="font-size: 12px;">
+                  <thead>
+                    <tr>
+                      <th>Pod Name</th>
+                      <th>Status</th>
+                      <th>CPU Spec</th>
+                      <th>Memory Spec</th>
+                      <th>Restarts</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-pods-table-body">
+                    <tr><td colspan="5" class="text-center">Loading cluster pod specs...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Apache Kafka Stream Engine & Consumer Lag Card -->
+        <div class="card margin-top">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-layer-group icon-accent"></i> Apache Kafka Stream Broker & Consumer Group Lag</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge badge-success" id="kafka-status-badge">Broker: Online</span>
+              <span class="code-text" style="font-size:11px;" id="kafka-broker-addr">kafka.perfpilot.svc.cluster.local:9092</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="grid-2-col">
+              <div>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Kafka Cluster Topology</h4>
+                <div class="health-details">
+                  <div class="health-row">
+                    <span class="health-key">Cluster Mode:</span>
+                    <span class="health-val code-text" id="kafka-mode">KRaft Single Broker</span>
+                  </div>
+                  <div class="health-row">
+                    <span class="health-key">Active Brokers:</span>
+                    <span class="badge badge-success" id="kafka-brokers-cnt">1 Broker Online</span>
+                  </div>
+                  <div class="health-row">
+                    <span class="health-key">Active Consumer Groups:</span>
+                    <span class="badge badge-neutral" id="kafka-groups-cnt">1 Active Group</span>
+                  </div>
+                  <div class="health-row">
+                    <span class="health-key">Event Topic Name:</span>
+                    <span class="health-val code-text" id="kafka-topic-name">perfpilot-events</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Consumer Group Lag Analysis</h4>
+                <div class="table-responsive">
+                  <table class="data-table" style="font-size:12px;">
+                    <thead>
+                      <tr>
+                        <th>Consumer Group ID</th>
+                        <th>Topic</th>
+                        <th>Log End Offset</th>
+                        <th>Committed Offset</th>
+                        <th>Consumer Lag</th>
+                        <th>Lag Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="kafka-groups-table-body">
+                      <tr><td colspan="6" class="text-center">Loading Kafka lag metrics...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- Recent Activity Feed -->
+        <div class="card margin-top">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-list-check icon-accent"></i> Recent Performance Executions</h3>
+            <button class="btn btn-xs btn-secondary" onclick="switchToTab('tab-history')">View Full History</button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Execution ID</th>
+                    <th>Total Requests</th>
+                    <th>Error Rate</th>
+                    <th>Avg Latency</th>
+                    <th>P95 Latency</th>
+                    <th>HTML Report</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-recent-table">
+                  <tr><td colspan="6" class="text-center">Loading recent runs...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TEST RUNNER -->
+      <section id="tab-runner" class="tab-content">
+        <div class="grid-2-col">
+          <!-- Config Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-sliders icon-accent"></i> Configure Performance Run</h3>
+            </div>
+            <div class="card-body">
+              <form id="runner-form">
+                <div class="form-group">
+                  <label for="runner-select-plan">Select JMX Test Plan</label>
+
+                  <div class="custom-select-wrapper">
+                    <select id="runner-select-plan" class="form-control" required>
+                      <option value="">Scanning testplans/ directory...</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="runner-env">Target Environment</label>
+
+                  <select id="runner-env" class="form-control">
+                    <option value="staging">Staging Environment</option>
+                    <option value="development">Development Environment</option>
+                    <option value="production">Production Benchmark</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group half">
+                    <label for="runner-threads">Virtual Users / Threads</label>
+                    <input type="number" id="runner-threads" class="form-control" value="10" min="1" max="1000">
+                  </div>
+                  <div class="form-group half">
+                    <label for="runner-rampup">Ramp-Up Period (sec)</label>
+                    <input type="number" id="runner-rampup" class="form-control" value="5" min="0" max="300">
+                  </div>
+                </div>
+
+                <div class="action-box">
+                  <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-launch-test">
+                    <i class="fa-solid fa-rocket"></i> Launch Performance Test
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Console & Status -->
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-terminal icon-accent"></i> Execution Console & Live Logs</h3>
+              <span class="badge badge-neutral" id="runner-status-badge">Idle</span>
+            </div>
+            <div class="card-body terminal-body">
+              <div class="terminal-window" id="terminal-output">
+                <div class="term-line"><span class="term-time">[System]</span> PerfPilot Test Engine Initialized. Ready to launch.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Metrics Box (Hidden initially) -->
+        <div class="card margin-top" id="run-result-card" style="display:none;">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-square-poll-vertical icon-accent"></i> Latest Execution Summary</h3>
+            <a href="#" id="run-html-link" target="_blank" class="btn btn-xs btn-primary"><i class="fa-solid fa-external-link"></i> Open Full HTML Dashboard</a>
+          </div>
+          <div class="card-body">
+            <div class="metrics-results-grid">
+              <div class="metric-box">
+                <span class="m-title">Total Requests</span>
+                <span class="m-value" id="res-total-req">0</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">Success Count</span>
+                <span class="m-value green-text" id="res-success-req">0</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">Failed Count</span>
+                <span class="m-value red-text" id="res-failed-req">0</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">Error Rate</span>
+                <span class="m-value" id="res-error-rate">0.00%</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">Average Latency</span>
+                <span class="m-value" id="res-avg-time">0 ms</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">P95 Latency</span>
+                <span class="m-value" id="res-p95-time">0 ms</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">P99 Latency</span>
+                <span class="m-value" id="res-p99-time">0 ms</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-title">Throughput</span>
+                <span class="m-value" id="res-tput">0 req/s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ANALYTICS -->
+      <section id="tab-analytics" class="tab-content">
+        <div class="grid-2-col">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-chart-line icon-accent"></i> Latency Trends (P95 vs P99 vs Avg)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-latency" height="240"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-gauge-high icon-accent"></i> Throughput Comparison (req/sec)</h3>
+            </div>
+            <div class="card-body">
+              <canvas id="chart-throughput" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card margin-top">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-bar icon-accent"></i> Execution Error Rate & Request Volume</h3>
+          </div>
+          <div class="card-body">
+            <canvas id="chart-requests" height="150"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY -->
+      <section id="tab-history" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-history icon-accent"></i> Execution History Logs</h3>
+            <div class="search-box">
+              <input type="text" id="history-search" class="form-control" placeholder="Search execution ID or plan...">
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Execution ID / Timestamp</th>
+                    <th>Total Requests</th>
+                    <th>Error Rate</th>
+                    <th>Avg Latency</th>
+                    <th>P95 Latency</th>
+                    <th>P99 Latency</th>
+                    <th>Throughput</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body">
+                  <tr><td colspan="8" class="text-center">Loading history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SYSTEM & API -->
+      <section id="tab-settings" class="tab-content">
+        <div class="grid-2-col">
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-gear icon-accent"></i> Engine & System Diagnostics</h3>
+            </div>
+            <div class="card-body">
+              <ul class="settings-list">
+                <li>
+                  <div class="setting-item">
+                    <span class="s-title">JMeter Executable Path</span>
+                    <span class="s-desc">Configured path to JMeter batch file</span>
+                  </div>
+                  <span class="code-text" id="set-jmeter-path">C:\apache-jmeter-5.6.3\bin\jmeter.bat</span>
+                </li>
+                <li>
+                  <div class="setting-item">
+                    <span class="s-title">Engine Installation Status</span>
+                    <span class="s-desc">JMeter binary verification check</span>
+                  </div>
+                  <span class="badge badge-success" id="set-jmeter-status">Verified</span>
+                </li>
+                <li>
+                  <div class="setting-item">
+                    <span class="s-title">Database Storage</span>
+                    <span class="s-desc">PostgreSQL connection target</span>
+                  </div>
+                  <span class="code-text">postgresql://localhost:15432/perfpilot</span>
+                </li>
+                <li>
+                  <div class="setting-item">
+                    <span class="s-title">Test Plans Directory</span>
+                    <span class="s-desc">Local JMX storage folder</span>
+                  </div>
+                  <span class="code-text">testplans/</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-network-wired icon-accent"></i> FastAPI REST Endpoints</h3>
+            </div>
+            <div class="card-body">
+              <div class="endpoint-list">
+                <div class="endpoint-item">
+                  <span class="method get">GET</span>
+                  <span class="path">/api/system/status</span>
+                  <span class="desc">System health & status</span>
+                </div>
+                <div class="endpoint-item">
+                  <span class="method get">GET</span>
+                  <span class="path">/api/testplans</span>
+                  <span class="desc">List JMX test plans</span>
+                </div>
+                <div class="endpoint-item">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/webhook/trigger</span>
+                  <span class="desc">CI/CD Webhook Trigger</span>
+                </div>
+                <div class="endpoint-item">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/webhook/test-notification</span>
+                  <span class="desc">Test Outbound Webhook</span>
+                </div>
+                <div class="endpoint-item">
+                  <span class="method post">POST</span>
+                  <span class="path">/api/executions/run</span>
+                  <span class="desc">Trigger JMeter test execution</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Webhook Integration Card -->
+        <div class="card margin-top">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-cloud-bolt icon-accent"></i> Webhook Integration & CI/CD Trigger</h3>
+            <span class="badge badge-success">Active Service</span>
+          </div>
+          <div class="card-body">
+            <div class="grid-2-col">
+              <div>
+                <h4 style="font-size:14px; margin-bottom:8px; color:#fff;"><i class="fa-solid fa-download"></i> Incoming Webhook (CI/CD Trigger)</h4>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+                  Trigger performance tests automatically from GitHub Actions, GitLab CI, or Jenkins:
+                </p>
+                <div class="code-text" style="display:block; padding:10px; font-size:11px; margin-bottom:12px;">
+                  curl -X POST "http://localhost:8000/api/webhook/trigger" \<br>
+                  &nbsp;&nbsp;-H "Content-Type: application/json" \<br>
+                  &nbsp;&nbsp;-d '{"test_plan": "ROE_Testing.jmx", "callback_url": "https://your-server.com/callback"}'
+                </div>
+              </div>
+
+              <div>
+                <h4 style="font-size:14px; margin-bottom:8px; color:#fff;"><i class="fa-solid fa-paper-plane"></i> Outbound Webhook Tester</h4>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+                  Send a test notification payload to your Slack / Discord / Webhook listener:
+                </p>
+                <div class="form-group">
+                  <input type="url" id="webhook-target-url" class="form-control" placeholder="https://webhook.site/your-id or Slack Webhook URL">
+                </div>
+                <button type="button" class="btn btn-secondary btn-xs" id="btn-test-webhook">
+                  <i class="fa-solid fa-vial"></i> Send Test Webhook Payload
+                </button>
+                <div id="webhook-test-result" style="margin-top:10px; font-size:12px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JavaScript App Logic -->
+  <script src="/static/app.js"></script>
+</body>
+</html>

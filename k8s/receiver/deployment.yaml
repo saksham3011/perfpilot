@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: receiver-service
+  namespace: perfpilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: receiver-service
+  template:
+    metadata:
+      labels:
+        app: receiver-service
+    spec:
+      containers:
+      - name: receiver-service
+        image: python:3.11-slim
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          pip install kafka-python psycopg2-binary
+          python /app/receiver.py
+        env:
+        - name: KAFKA_BOOTSTRAP_SERVERS
+          value: "kafka.perfpilot.svc.cluster.local:9092"
+        - name: RECEIVER_TOPIC
+          value: "receiver"
+        - name: RECEIVER_GROUP_ID
+          value: "receiver-consumer-group"
+        - name: DB_HOST
+          value: "postgres.perfpilot.svc.cluster.local"
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_NAME
+          value: "perfpilot"
+        - name: DB_USER
+          value: "perfpilot"
+        - name: DB_PASSWORD
+          value: "perfpilot123"
+        volumeMounts:
+        - name: receiver-code
+          mountPath: /app
+      volumes:
+      - name: receiver-code
+        configMap:
+          name: receiver-service-code
