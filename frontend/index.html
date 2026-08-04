@@ -169,55 +169,69 @@
           </div>
         </div>
 
-        <!-- Apache Kafka Stream Engine & Consumer Lag Card -->
+        <!-- Apache Kafka Interactive Pipeline & Partition Lag Inspector Card -->
         <div class="card margin-top">
           <div class="card-header">
-            <h3><i class="fa-solid fa-layer-group icon-accent"></i> Apache Kafka Stream Broker & Consumer Group Lag</h3>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="badge badge-success" id="kafka-status-badge">Broker: Online</span>
-              <span class="code-text" style="font-size:11px;" id="kafka-broker-addr">kafka.perfpilot.svc.cluster.local:9092</span>
+            <h3><i class="fa-solid fa-layer-group icon-accent"></i> Apache Kafka Producer, Consumer Group & Partition Lag Store</h3>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="custom-select-wrapper" style="min-width: 280px;">
+                <select id="kafka-pipe-select" class="form-control" style="padding: 6px 12px; font-size:12px;" onchange="switchKafkaPipeline(this.value)">
+                  <option value="webhook-to-varta">Flow 1: Webhook API ➔ Varta Worker (topic: perfpilot-events)</option>
+                  <option value="varta-to-receiver">Flow 2: Varta Worker ➔ Receiver Service (topic: receiver)</option>
+                </select>
+              </div>
+              <span class="badge badge-success" id="kafka-pipe-status-badge">Pipeline: Healthy</span>
             </div>
           </div>
           <div class="card-body">
             <div class="grid-2-col">
+              <!-- Selected Pipeline Topology Store -->
               <div>
-                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Kafka Cluster Topology</h4>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Selected Pipeline Topology</h4>
                 <div class="health-details">
                   <div class="health-row">
-                    <span class="health-key">Cluster Mode:</span>
-                    <span class="health-val code-text" id="kafka-mode">KRaft Single Broker</span>
+                    <span class="health-key">Stream Flow:</span>
+                    <strong style="color:#fff;" id="kafka-flow-name">Webhook API ➔ Varta Worker</strong>
                   </div>
                   <div class="health-row">
-                    <span class="health-key">Active Brokers:</span>
-                    <span class="badge badge-success" id="kafka-brokers-cnt">1 Broker Online</span>
+                    <span class="health-key">Producer Source:</span>
+                    <span class="health-val code-text" id="kafka-pipe-producer">FastAPI Webhook Receiver</span>
                   </div>
                   <div class="health-row">
-                    <span class="health-key">Active Consumer Groups:</span>
-                    <span class="badge badge-neutral" id="kafka-groups-cnt">1 Active Group</span>
+                    <span class="health-key">Consumer Service:</span>
+                    <span class="health-val code-text" id="kafka-pipe-consumer">Varta Worker (k8s/worker/worker.py)</span>
                   </div>
                   <div class="health-row">
-                    <span class="health-key">Event Topic Name:</span>
-                    <span class="health-val code-text" id="kafka-topic-name">perfpilot-events</span>
+                    <span class="health-key">Consumer Group ID:</span>
+                    <span class="badge badge-neutral" id="kafka-pipe-group">varta-consumer-group</span>
+                  </div>
+                  <div class="health-row">
+                    <span class="health-key">Kafka Topic Name:</span>
+                    <span class="health-val code-text" id="kafka-pipe-topic">perfpilot-events</span>
+                  </div>
+                  <div class="health-row">
+                    <span class="health-key">Database Store Target:</span>
+                    <span class="health-val code-text" id="kafka-pipe-dbtarget">processed_events table</span>
                   </div>
                 </div>
               </div>
 
+              <!-- Partition Lag Store Table -->
               <div>
-                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Consumer Group Lag Analysis</h4>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Per-Partition Consumer Lag Breakdown</h4>
                 <div class="table-responsive">
                   <table class="data-table" style="font-size:12px;">
                     <thead>
                       <tr>
-                        <th>Consumer Group ID</th>
-                        <th>Topic</th>
-                        <th>Log End Offset</th>
+                        <th>Partition ID</th>
+                        <th>Producer Log End</th>
                         <th>Committed Offset</th>
-                        <th>Consumer Lag</th>
+                        <th>Partition Lag</th>
                         <th>Lag Status</th>
                       </tr>
                     </thead>
-                    <tbody id="kafka-groups-table-body">
-                      <tr><td colspan="6" class="text-center">Loading Kafka lag metrics...</td></tr>
+                    <tbody id="kafka-partition-lag-tbody">
+                      <tr><td colspan="5" class="text-center">Loading partition lag store...</td></tr>
                     </tbody>
                   </table>
                 </div>

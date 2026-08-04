@@ -5,13 +5,15 @@ let throughputChart = null;
 let requestsChart = null;
 let historicalExecutions = [];
 
+let kafkaPipelinesData = [];
+
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   fetchSystemStatus();
   fetchTestPlans();
   fetchHistory();
   fetchClusterPods();
-  fetchKafkaStatus();
+  fetchKafkaPipelines();
 
   document.getElementById('btn-refresh').addEventListener('click', refreshAll);
   document.getElementById('runner-form').addEventListener('submit', handleTestRun);
@@ -460,94 +462,73 @@ function refreshAll() {
   fetchTestPlans();
   fetchHistory();
   fetchClusterPods();
-  fetchKafkaStatus();
+  fetchKafkaPipelines();
 }
 
-async function fetchClusterPods() {
+async function fetchKafkaPipelines() {
   try {
-    const res = await fetch('/api/cluster/pods');
+    const res = await fetch('/api/kafka/pipelines');
     const data = await res.json();
-    
-    const badge = document.getElementById('dash-running-pods-badge');
-    if (badge) {
-      badge.textContent = `Running Pods: ${data.running_pods} / ${data.total_pods}`;
-      badge.className = data.running_pods === data.total_pods ? 'badge badge-success' : 'badge badge-neutral';
-    }
-    
-    const tbody = document.getElementById('dash-pods-table-body');
-    if (!tbody) return;
-    
-    const pods = data.pods || [];
-    if (pods.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" class="text-center">No cluster pods detected.</td></tr>';
-      return;
-    }
+    kafkaPipelinesData = data.pipelines || [];
 
-    tbody.innerHTML = '';
-    pods.forEach(pod => {
-      const tr = document.createElement('tr');
-      const isRunning = pod.status === 'Running' || pod.ready;
-      const statusBadge = `<span class="badge ${isRunning ? 'badge-success' : 'badge-danger'}">${pod.status}</span>`;
-      
-      tr.innerHTML = `
-        <td><strong style="color:#fff;"><i class="fa-solid fa-cube"></i> ${pod.name}</strong></td>
-        <td>${statusBadge}</td>
-        <td><span class="code-text" style="color:#60a5fa;">${pod.cpu_spec}</span></td>
-        <td><span class="code-text" style="color:#34d399;">${pod.memory_spec}</span></td>
-        <td>${pod.restarts}</td>
-      `;
-      tbody.appendChild(tr);
-    });
+    const selectEl = document.getElementById('kafka-pipe-select');
+    const selectedId = selectEl ? selectEl.value : 'webhook-to-varta';
+    switchKafkaPipeline(selectedId);
   } catch (err) {
-    console.error('Failed to fetch cluster pods:', err);
+    console.error('Failed to fetch Kafka pipelines:', err);
   }
 }
 
-async function fetchKafkaStatus() {
-  try {
-    const res = await fetch('/api/kafka/status');
-    const data = await res.json();
+function switchKafkaPipeline(pipeId) {
+  if (!kafkaPipelinesData || kafkaPipelinesData.length === 0) return;
 
-    const brokerAddr = document.getElementById('kafka-broker-addr');
-    const modeEl = document.getElementById('kafka-mode');
-    const brokersCnt = document.getElementById('kafka-brokers-cnt');
-    const groupsCnt = document.getElementById('kafka-groups-cnt');
-    const topicName = document.getElementById('kafka-topic-name');
+  const pipe = kafkaPipelinesData.find(p => p.id === pipeId) || kafkaPipelinesData[0];
+  if (!pipe) return;
 
-    if (brokerAddr) brokerAddr.textContent = data.broker_address;
-    if (modeEl) modeEl.textContent = data.cluster_mode;
-    if (brokersCnt) brokersCnt.textContent = `${data.active_brokers_count} Broker Online`;
-    if (groupsCnt) groupsCnt.textContent = `${data.consumer_groups_count} Active Group`;
-    if (topicName) topicName.textContent = data.topic;
+  const flowName = document.getElementById('kafka-flow-name');
+  const producer = document.getElementById('kafka-pipe-producer');
+  const consumer = document.getElementById('kafka-pipe-consumer');
+  const group = document.getElementById('kafka-pipe-group');
+  const topic = document.getElementById('kafka-pipe-topic');
+  const dbtarget = document.getElementById('kafka-pipe-dbtarget');
+  const statusBadge = document.getElementById('kafka-pipe-status-badge');
 
-    const tbody = document.getElementById('kafka-groups-table-body');
-    if (!tbody) return;
+  if (flowName) flowName.textContent = pipe.name;
+  if (producer) producer.textContent = pipe.producer;
+  if (consumer) consumer.textContent = pipe.consumer;
+  if (group) group.textContent = pipe.consumer_group;
+  if (topic) topic.textContent = pipe.topic;
+  if (dbtarget) dbtarget.textContent = pipe.db_target;
 
-    const groups = data.consumer_groups || [];
-    if (groups.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center">No active Kafka consumer groups detected.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = '';
-    groups.forEach(g => {
-      const tr = document.createElement('tr');
-      const isZeroLag = g.consumer_lag === 0;
-      const lagBadge = `<span class="badge ${isZeroLag ? 'badge-success' : 'badge-danger'}">${g.status}</span>`;
-
-      tr.innerHTML = `
-        <td><strong style="color:#c7d2fe;">${g.group_id}</strong></td>
-        <td><span class="code-text">${g.topic}</span></td>
-        <td><strong>${g.log_end_offset}</strong></td>
-        <td>${g.current_offset}</td>
-        <td><strong style="color:${isZeroLag ? '#10b981' : '#ef4444'};">${g.consumer_lag}</strong></td>
-        <td>${lagBadge}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-  } catch (err) {
-    console.error('Failed to fetch Kafka status:', err);
+  if (statusBadge) {
+    statusBadge.textContent = pipe.status;
+    statusBadge.className = pipe.total_lag === 0 ? 'badge badge-success' : 'badge badge-danger';
   }
+
+  const tbody = document.getElementById('kafka-partition-lag-tbody');
+  if (!tbody) return;
+
+  const partitions = pipe.partitions || [];
+  if (partitions.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center">No partition data found for this pipeline.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = '';
+  partitions.forEach(p => {
+    const tr = document.createElement('tr');
+    const isZeroLag = p.lag === 0;
+    const lagBadge = `<span class="badge ${isZeroLag ? 'badge-success' : 'badge-danger'}">${p.status}</span>`;
+
+    tr.innerHTML = `
+      <td><strong style="color:#c7d2fe;"><i class="fa-solid fa-hard-drive"></i> Partition ${p.partition_id}</strong></td>
+      <td><strong>${p.log_end_offset}</strong></td>
+      <td>${p.committed_offset}</td>
+      <td><strong style="color:${isZeroLag ? '#10b981' : '#ef4444'};">${p.lag}</strong></td>
+      <td>${lagBadge}</td>
+    `;
+    tbody.appendChild(tr);
+  });
 }
 
 async function handleTestWebhook() {
