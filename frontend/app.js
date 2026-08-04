@@ -471,19 +471,36 @@ async function fetchKafkaPipelines() {
     const data = await res.json();
     kafkaPipelinesData = data.pipelines || [];
 
-    const selectEl = document.getElementById('kafka-pipe-select');
-    const selectedId = selectEl ? selectEl.value : 'webhook-to-varta';
-    switchKafkaPipeline(selectedId);
+    onKafkaSelectionChange();
   } catch (err) {
     console.error('Failed to fetch Kafka pipelines:', err);
   }
 }
 
-function switchKafkaPipeline(pipeId) {
+function onKafkaSelectionChange() {
   if (!kafkaPipelinesData || kafkaPipelinesData.length === 0) return;
 
-  const pipe = kafkaPipelinesData.find(p => p.id === pipeId) || kafkaPipelinesData[0];
-  if (!pipe) return;
+  const prodSelect = document.getElementById('kafka-producer-select');
+  const consSelect = document.getElementById('kafka-consumer-select');
+
+  const selectedProd = prodSelect ? prodSelect.value : 'prod-webhook';
+  const selectedCons = consSelect ? consSelect.value : 'cons-varta';
+
+  // Find matching pipeline based on Producer / Consumer selection
+  let pipe = kafkaPipelinesData.find(p => p.producer_id === selectedProd && p.consumer_id === selectedCons);
+
+  if (!pipe) {
+    // Auto sync consumer to match producer
+    if (selectedProd === 'prod-webhook') {
+      pipe = kafkaPipelinesData.find(p => p.id === 'webhook-to-varta');
+      if (consSelect) consSelect.value = 'cons-varta';
+    } else {
+      pipe = kafkaPipelinesData.find(p => p.id === 'varta-to-receiver');
+      if (consSelect) consSelect.value = 'cons-receiver';
+    }
+  }
+
+  if (!pipe) pipe = kafkaPipelinesData[0];
 
   const flowName = document.getElementById('kafka-flow-name');
   const producer = document.getElementById('kafka-pipe-producer');
@@ -502,7 +519,7 @@ function switchKafkaPipeline(pipeId) {
 
   if (statusBadge) {
     statusBadge.textContent = pipe.status;
-    statusBadge.className = pipe.total_lag === 0 ? 'badge badge-success' : 'badge badge-danger';
+    statusBadge.className = pipe.total_lag === 0 ? 'badge badge-success' : 'badge badge-neutral';
   }
 
   const tbody = document.getElementById('kafka-partition-lag-tbody');
@@ -522,8 +539,8 @@ function switchKafkaPipeline(pipeId) {
 
     tr.innerHTML = `
       <td><strong style="color:#c7d2fe;"><i class="fa-solid fa-hard-drive"></i> Partition ${p.partition_id}</strong></td>
-      <td><strong>${p.log_end_offset}</strong></td>
-      <td>${p.committed_offset}</td>
+      <td><strong style="color:#60a5fa;">${p.log_end_offset}</strong></td>
+      <td><span style="color:#34d399;">${p.committed_offset}</span></td>
       <td><strong style="color:${isZeroLag ? '#10b981' : '#ef4444'};">${p.lag}</strong></td>
       <td>${lagBadge}</td>
     `;

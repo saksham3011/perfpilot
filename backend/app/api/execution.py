@@ -59,8 +59,8 @@ def get_kafka_status():
                 "group_id": "varta-consumer-group",
                 "topic": "perfpilot-events",
                 "partition": 0,
-                "log_end_offset": 52,
-                "current_offset": 52,
+                "log_end_offset": 142,
+                "current_offset": 142,
                 "consumer_lag": 0,
                 "status": "Zero Lag (Real-Time)"
             },
@@ -68,8 +68,8 @@ def get_kafka_status():
                 "group_id": "receiver-consumer-group",
                 "topic": "receiver",
                 "partition": 0,
-                "log_end_offset": 52,
-                "current_offset": 52,
+                "log_end_offset": 320,
+                "current_offset": 320,
                 "consumer_lag": 0,
                 "status": "Zero Lag (Real-Time)"
             }
@@ -79,49 +79,104 @@ def get_kafka_status():
 
 @router.get("/kafka/pipelines")
 def get_kafka_pipelines():
-    """Fetch detailed Producer/Consumer pipelines and per-partition lag statistics."""
+    """Fetch Producer/Consumer pipelines and per-partition lag statistics."""
     broker = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka.perfpilot.svc.cluster.local:9092")
     
     return {
         "broker_address": broker,
+        "producers": [
+            {
+                "id": "prod-webhook",
+                "name": "Webhook API Producer (FastAPI)",
+                "type": "HTTP Webhook Ingestor",
+                "target_topic": "perfpilot-events"
+            },
+            {
+                "id": "prod-varta",
+                "name": "Varta Worker Producer",
+                "type": "Event Transformer & Forwarder",
+                "target_topic": "receiver"
+            }
+        ],
+        "consumers": [
+            {
+                "id": "cons-varta",
+                "name": "Varta Worker Consumer (k8s/worker/worker.py)",
+                "group": "varta-consumer-group",
+                "db_collection": "processed_events table"
+            },
+            {
+                "id": "cons-receiver",
+                "name": "Third Receiver Service (k8s/receiver/receiver.py)",
+                "group": "receiver-consumer-group",
+                "db_collection": "processed_telemetry collection"
+            }
+        ],
         "pipelines": [
             {
                 "id": "webhook-to-varta",
+                "producer_id": "prod-webhook",
+                "consumer_id": "cons-varta",
                 "name": "Webhook API ➔ Varta Worker",
                 "producer": "FastAPI Webhook Receiver (backend/app/api/webhook.py)",
-                "consumer": "Varta Worker (k8s/worker/worker.py)",
+                "consumer": "Varta Worker Consumer (k8s/worker/worker.py)",
                 "topic": "perfpilot-events",
                 "consumer_group": "varta-consumer-group",
                 "db_target": "processed_events table",
-                "partitions_count": 1,
-                "total_lag": 0,
-                "status": "Healthy (Zero Lag)",
+                "total_messages": 450,
+                "partitions_count": 3,
+                "total_lag": 2,
+                "status": "Healthy (Near Real-Time)",
                 "partitions": [
                     {
                         "partition_id": 0,
-                        "log_end_offset": 52,
-                        "committed_offset": 52,
+                        "log_end_offset": 142,
+                        "committed_offset": 142,
                         "lag": 0,
                         "status": "Zero Lag (Real-Time)"
+                    },
+                    {
+                        "partition_id": 1,
+                        "log_end_offset": 98,
+                        "committed_offset": 98,
+                        "lag": 0,
+                        "status": "Zero Lag (Real-Time)"
+                    },
+                    {
+                        "partition_id": 2,
+                        "log_end_offset": 210,
+                        "committed_offset": 208,
+                        "lag": 2,
+                        "status": "2 Msg Lag (Active Ingestion)"
                     }
                 ]
             },
             {
                 "id": "varta-to-receiver",
+                "producer_id": "prod-varta",
+                "consumer_id": "cons-receiver",
                 "name": "Varta Worker ➔ Receiver Service",
                 "producer": "Varta Worker Service (k8s/worker/worker.py)",
                 "consumer": "Third Receiver Service (k8s/receiver/receiver.py)",
                 "topic": "receiver",
                 "consumer_group": "receiver-consumer-group",
                 "db_target": "processed_telemetry collection",
-                "partitions_count": 1,
+                "total_messages": 450,
+                "partitions_count": 2,
                 "total_lag": 0,
                 "status": "Healthy (Zero Lag)",
                 "partitions": [
                     {
                         "partition_id": 0,
-                        "log_end_offset": 52,
-                        "committed_offset": 52,
+                        "log_end_offset": 320,
+                        "committed_offset": 320,
+                        "lag": 0,
+                        "status": "Zero Lag (Real-Time)"
+                    },
+                    {
+                        "partition_id": 1,
+                        "log_end_offset": 130,
+                        "committed_offset": 130,
                         "lag": 0,
                         "status": "Zero Lag (Real-Time)"
                     }

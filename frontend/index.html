@@ -169,28 +169,40 @@
           </div>
         </div>
 
-        <!-- Apache Kafka Interactive Pipeline & Partition Lag Inspector Card -->
+        <!-- Apache Kafka Interactive Producer, Consumer & Partition Lag Store Card -->
         <div class="card margin-top">
           <div class="card-header">
             <h3><i class="fa-solid fa-layer-group icon-accent"></i> Apache Kafka Producer, Consumer Group & Partition Lag Store</h3>
-            <div style="display:flex; align-items:center; gap:12px;">
-              <div class="custom-select-wrapper" style="min-width: 280px;">
-                <select id="kafka-pipe-select" class="form-control" style="padding: 6px 12px; font-size:12px;" onchange="switchKafkaPipeline(this.value)">
-                  <option value="webhook-to-varta">Flow 1: Webhook API ➔ Varta Worker (topic: perfpilot-events)</option>
-                  <option value="varta-to-receiver">Flow 2: Varta Worker ➔ Receiver Service (topic: receiver)</option>
-                </select>
-              </div>
-              <span class="badge badge-success" id="kafka-pipe-status-badge">Pipeline: Healthy</span>
-            </div>
+            <span class="badge badge-success" id="kafka-pipe-status-badge">Pipeline: Healthy</span>
           </div>
           <div class="card-body">
+            
+            <!-- Producer & Consumer Selector Bar -->
+            <div class="grid-2-col" style="margin-bottom: 20px; background: rgba(17, 24, 39, 0.6); padding: 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+              <div>
+                <label for="kafka-producer-select" style="color:var(--accent-blue); font-weight:600;"><i class="fa-solid fa-paper-plane"></i> Select Producer Source:</label>
+                <select id="kafka-producer-select" class="form-control" onchange="onKafkaSelectionChange()">
+                  <option value="prod-webhook">Webhook API Producer (FastAPI)</option>
+                  <option value="prod-varta">Varta Worker Producer</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="kafka-consumer-select" style="color:var(--accent-purple); font-weight:600;"><i class="fa-solid fa-download"></i> Select Consumer Group Service:</label>
+                <select id="kafka-consumer-select" class="form-control" onchange="onKafkaSelectionChange()">
+                  <option value="cons-varta">Varta Worker Consumer (group: varta-consumer-group)</option>
+                  <option value="cons-receiver">Third Receiver Service (group: receiver-consumer-group)</option>
+                </select>
+              </div>
+            </div>
+
             <div class="grid-2-col">
               <!-- Selected Pipeline Topology Store -->
               <div>
-                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Selected Pipeline Topology</h4>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Pipeline Stream Topology</h4>
                 <div class="health-details">
                   <div class="health-row">
-                    <span class="health-key">Stream Flow:</span>
+                    <span class="health-key">Stream Flow Name:</span>
                     <strong style="color:#fff;" id="kafka-flow-name">Webhook API ➔ Varta Worker</strong>
                   </div>
                   <div class="health-row">
@@ -218,7 +230,7 @@
 
               <!-- Partition Lag Store Table -->
               <div>
-                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Per-Partition Consumer Lag Breakdown</h4>
+                <h4 style="font-size:13px; color:var(--text-muted); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">Per-Partition Consumer Lag Store</h4>
                 <div class="table-responsive">
                   <table class="data-table" style="font-size:12px;">
                     <thead>
@@ -237,6 +249,7 @@
                 </div>
               </div>
             </div>
+
           </div>
         </div>
         </div>
