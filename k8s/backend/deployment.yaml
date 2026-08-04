@@ -20,13 +20,11 @@ spec:
         args:
         - |
           pip install fastapi uvicorn sqlalchemy psycopg2-binary kafka-python pydantic httpx
-          python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+          python -m uvicorn webhook_app:app --host 0.0.0.0 --port 8000
         workingDir: /app
         ports:
         - containerPort: 8000
         env:
-        - name: PYTHONPATH
-          value: "/app"
         - name: KAFKA_BOOTSTRAP_SERVERS
           value: "kafka.perfpilot.svc.cluster.local:9092"
         - name: KAFKA_TOPIC
@@ -35,7 +33,7 @@ spec:
           value: "postgresql://perfpilot:perfpilot123@postgres.perfpilot.svc.cluster.local:5432/perfpilot"
         volumeMounts:
         - name: backend-code
-          mountPath: /app/app
+          mountPath: /app
       volumes:
       - name: backend-code
         configMap:
